@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Atria · Simulador del Bot de WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1728;
+    --panel:#182640;
+    --panel-2:#1F304F;
+    --border:#2C4066;
+    --gold:#C9A24C;
+    --gold-dim:rgba(201,162,76,.16);
+    --sage:#7FAE8E;
+    --rose:#C97467;
+    --text:#EAE4D3;
+    --text-dim:#93A6C4;
+    --paper:#F3ECDC;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 10% -10%, #1A2C4A 0%, var(--ink) 55%);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:32px 20px 80px;}
+
+  header.top{margin-bottom:22px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--gold);
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:clamp(28px,4vw,40px);
+    margin:6px 0 4px;
+    line-height:1.05;
+  }
+  .sub{color:var(--text-dim);font-size:14.5px;max-width:640px;}
+
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 26px;}
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 14px;
+    min-width:110px;
+  }
+  .stat b{font-family:'Fraunces',serif;font-size:20px;color:var(--gold);display:block;}
+  .stat span{font-size:11px;color:var(--text-dim);}
+
+  nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;}
+  nav.tabs button{
+    background:none;border:none;color:var(--text-dim);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;
+    padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;
+    transition:.15s;
+  }
+  nav.tabs button.active{color:var(--gold);border-bottom-color:var(--gold);}
+  nav.tabs button:hover{color:var(--text);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* HOME / ENTRY */
+  .entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:640px){.entry-grid{grid-template-columns:1fr;}}
+  .entry-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-left:3px solid var(--gold);
+    border-radius:10px;
+    padding:16px 18px;
+    text-align:left;
+    cursor:pointer;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+  }
+  .entry-card:hover{background:var(--panel-2);}
+  .entry-card .tag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:.08em;}
+  .entry-card .ttl{font-family:'Fraunces',serif;font-size:17px;margin:4px 0 4px;}
+  .entry-card .desc{font-size:12.5px;color:var(--text-dim);line-height:1.4;}
+  .entry-card.special{border-left-color:var(--rose);}
+  .entry-card.special .tag{color:var(--rose);}
+
+  /* SIMULATOR */
+  .simbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:16px;flex-wrap:wrap;gap:10px;
+  }
+  .btn{
+    background:var(--gold-dim);
+    border:1px solid var(--gold);
+    color:var(--gold);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;
+    padding:7px 13px;border-radius:20px;cursor:pointer;
+  }
+  .btn:hover{background:var(--gold);color:var(--ink);}
+  .btn.ghost{background:transparent;border-color:var(--border);color:var(--text-dim);}
+  .btn.ghost:hover{border-color:var(--text-dim);color:var(--text);}
+
+  select.jump{
+    background:var(--panel);border:1px solid var(--rose);color:var(--rose);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12px;
+    padding:7px 10px;border-radius:20px;
+  }
+
+  #transcript{display:flex;flex-direction:column;gap:14px;margin-bottom:22px;}
+
+  .bubble{position:relative;padding:16px 18px 14px;border-radius:4px 14px 14px 14px;
+    background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--gold);
+    max-width:100%;}
+  .bubble.majo{border-left-color:var(--rose);}
+  .bubble.sistema{border-left-color:var(--sage);}
+  .bubble.email{border-left-color:var(--text-dim);}
+
+  .tab-label{
+    position:absolute;top:-11px;left:14px;
+    background:var(--gold);color:var(--ink);
+    font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;
+    padding:2px 8px;border-radius:4px;letter-spacing:.03em;
+  }
+  .bubble.majo .tab-label{background:var(--rose);}
+  .bubble.sistema .tab-label{background:var(--sage);}
+  .bubble.email .tab-label{background:var(--text-dim);color:var(--ink);}
+
+  .meta-row{display:flex;justify-content:space-between;align-items:center;margin:6px 0 10px;flex-wrap:wrap;gap:6px;}
+  .speaker{font-family:'Fraunces',serif;font-weight:600;font-size:14.5px;}
+  .icon{margin-right:6px;}
+  .timing{font-size:11px;color:var(--text-dim);font-style:italic;}
+
+  .msg-text p{margin:0 0 10px;line-height:1.55;font-size:14.5px;white-space:pre-wrap;}
+  .msg-text p:last-child{margin-bottom:0;}
+
+  .note{
+    margin-top:12px;padding:9px 12px;border-radius:6px;
+    background:rgba(201,162,76,.08);border:1px dashed var(--border);
+    font-size:12px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;
+  }
+
+  .choice-chip{
+    align-self:flex-end;background:var(--paper);color:#20180B;
+    padding:8px 14px;border-radius:14px 14px 4px 14px;
+    font-size:13px;font-weight:600;max-width:80%;margin-left:auto;
+  }
+  .jump-chip{
+    align-self:center;color:var(--rose);font-size:11.5px;font-family:'JetBrains Mono',monospace;
+    text-transform:uppercase;letter-spacing:.06em;
+  }
+
+  #options{display:flex;flex-direction:column;gap:8px;}
+  .opt-btn{
+    text-align:left;background:var(--panel);border:1px solid var(--border);
+    color:var(--text);padding:11px 15px;border-radius:8px;cursor:pointer;
+    font-family:'Inter',sans-serif;font-size:13.5px;transition:.12s;
+  }
+  .opt-btn:hover{border-color:var(--gold);background:var(--panel-2);}
+  .opt-btn .arrow{color:var(--gold);margin-right:6px;}
+
+  .end-box{
+    text-align:center;padding:22px;border:1px dashed var(--border);border-radius:10px;color:var(--text-dim);
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.05em;
+  }
+
+  /* REFERENCE TABS */
+  .silence-card, .prod-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:18px 20px;margin-bottom:16px;
+  }
+  .silence-card h3, .prod-card h3{
+    font-family:'Fraunces',serif;font-size:17px;margin:0 0 4px;color:var(--gold);
+  }
+  .silence-card .ctx, .prod-card .ctx{font-size:12px;color:var(--text-dim);margin-bottom:12px;}
+  .sub-msg{border-left:2px solid var(--border);padding-left:12px;margin-bottom:10px;}
+  .sub-msg .lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;}
+  .sub-msg p{font-size:13.5px;line-height:1.5;margin:4px 0 0;white-space:pre-wrap;}
+
+  .spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:12px;font-size:12.5px;}
+  @media(max-width:560px){.spec-grid{grid-template-columns:1fr;}}
+  .spec-grid div b{color:var(--gold);display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-family:'JetBrains Mono',monospace;margin-bottom:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Vision Media · Atria Consultoría Legal y Financiera</div>
+    <h1>Simulador del guion — Bot de WhatsApp</h1>
+    <p class="sub">Cada mensaje se muestra completo, tal como está en el guion. Elige una respuesta del lead en cada paso para ver hacia dónde lleva esa rama, o salta directo a un ramal, situación especial o punto de silencio.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>&lt;50%</b><span>leads que responden</span></div>
+    <div class="stat"><b>&lt;60%</b><span>respuestas que agendan</span></div>
+    <div class="stat"><b>3</b><span>grabaciones de Majo</span></div>
+    <div class="stat"><b>8</b><span>puntos de silencio cubiertos</span></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="sim">Simulador de conversación</button>
+    <button class="tab-btn" data-tab="silencios">Mapa de silencios</button>
+    <button class="tab-btn" data-tab="produccion">Guía de producción · Majo</button>
+  </nav>
+
+  <!-- SIMULATOR VIEW -->
+  <section id="view-sim" class="view active">
+
+    <div id="home">
+      <div class="eyebrow" style="margin-bottom:10px;">Puntos de entrada</div>
+      <div class="entry-grid">
+        <button class="entry-card" data-entry="MSG01">
+          <div class="tag">01 · Flujo principal</div>
+          <div class="ttl">Primer mensaje del lead</div>
+          <div class="desc">MSG-01 — califica el monto de deuda y arranca el flujo completo.</div>
+        </button>
+        <button class="entry-card" data-entry="RA01">
+          <div class="tag">03 · Ramal A</div>
+          <div class="ttl">Deuda menor a 60M COP</div>
+          <div class="desc">Consulta paga ($150k) o recurso gratuito, según lo que Atria decida activar.</div>
+        </button>
+        <button class="entry-card" data-entry="RE01_GENERIC">
+          <div class="tag">04 · Re-engagement</div>
+          <div class="ttl">Lead que dejó de responder</div>
+          <div class="desc">Secuencia genérica de 3 contactos (3-4h / D+1 / D+3).</div>
+        </button>
+        <button class="entry-card special" data-entry="SE01">
+          <div class="tag">05 · Situación especial</div>
+          <div class="ttl">"Ya tengo abogado"</div>
+          <div class="desc">SE-01 — ofrece segunda opinión gratuita.</div>
+        </button>
+        <button class="entry-card special" data-entry="SE02">
+          <div class="tag">05 · Situación especial</div>
+          <div class="ttl">"Es para otra persona"</div>
+          <div class="desc">SE-02 — consulta por un tercero.</div>
+        </button>
+        <button class="entry-card special" data-entry="SE03">
+          <div class="tag">05 · Situación especial</div>
+          <div class="ttl">Lead frustrado o agresivo</div>
+          <div class="desc">SE-03 — el bot se detiene y escala a asesor humano.</div>
+        </button>
+        <button class="entry-card special" data-entry="SE04">
+          <div class="tag">05 · Situación especial</div>
+          <div class="ttl">Urgencia extrema (embargo hoy)</div>
+          <div class="desc">SE-04 — flujo acortado, agendamiento directo.</div>
+        </button>
+        <button class="entry-card special" data-entry="SE05">
+          <div class="tag">05 · Situación especial</div>
+          <div class="ttl">Ya tiene proceso de insolvencia</div>
+          <div class="desc">SE-05 — Opción 4 de MSG-02.</div>
+        </button>
+      </div>
+    </div>
+
+    <div id="simulator" style="display:none;">
+      <div class="simbar">
+        <div>
+          <button class="btn ghost" id="btn-home">← Volver al inicio</button>
+          <button class="btn ghost" id="btn-restart">Reiniciar esta rama</button>
+        </div>
+        <select class="jump" id="jump-select">
+          <option value="">💭 El lead dice algo inesperado…</option>
+          <option value="SE01">"Ya tengo abogado" (SE-01)</option>
+          <option value="SE02">"Es para otra persona" (SE-02)</option>
+          <option value="SE03">Se frustra / agresivo (SE-03)</option>
+          <option value="SE04">Urgencia extrema — embargo hoy (SE-04)</option>
+          <option value="SE05">Ya tiene proceso en curso (SE-05)</option>
+          <option value="RA01">Su deuda es menor a 60M (RA-01)</option>
+          <option value="RE01_GENERIC">Deja de responder (RE-01)</option>
+        </select>
+      </div>
+
+      <div id="transcript"></div>
+      <div id="options"></div>
+    </div>
+  </section>
+
+  <!-- MAPA DE SILENCIOS -->
+  <section id="view-silencios" class="view">
+    <p class="sub" style="margin-bottom:20px;">Cada punto del flujo donde un lead puede dejar de responder tiene su propia secuencia contextual de 3 mensajes. En los puntos 5, 6 y 7 el primer contacto es a 1–2h (no 3–4h) porque el lead ya expresó intención explícita de agendar.</p>
+    <div id="silencios-list"></div>
+  </section>
+
+  <!-- PRODUCCION MAJO -->
+  <section id="view-produccion" class="view">
+    <p class="sub" style="margin-bottom:20px;">Las 3 piezas se graban una sola vez y se reutilizan para todos los leads automáticamente. Se recomienda grabar la nota de voz #1, la nota de voz #2 y el video en la misma sesión.</p>
+    <div id="produccion-list"></div>
+  </section>
+
+</div>
+
+<script>
+/* ================= DATA ================= */
+
+const NODES = {
+
+MSG01:{badge:'MSG-01 · F1 Apertura', speaker:'valeria', timing:'Inmediato al primer mensaje del lead',
+text:`Hola! Soy Valeria, del equipo de Atria.
+
+Me alegra que hayas escrito — dar este paso toma valentía, y estás en el lugar correcto.
+
+Para orientarte de la mejor manera: ¿cuánto suman aproximadamente tus deudas?
+(Solo el capital, sin intereses ni cargos adicionales)`,
+note:'Sin presentación corporativa. Una sola pregunta que activa el routing. Tono cálido desde el primer mensaje.',
+options:[
+  {label:'Responde: más de 60 millones COP', next:'MSG02'},
+  {label:'Responde: menos de 60 millones COP', next:'RA01'},
+  {label:'Respuesta vaga ("mucho", "no sé")', next:'MSG01B'},
+  {label:'⏱ No responde en 3 horas', next:'RE01_GENERIC'}
+]},
+
+MSG01B:{badge:'MSG-01B · F1 Apertura', speaker:'valeria', timing:'Solo si la respuesta fue vaga',
+text:`No te preocupes si no tienes el número exacto.
+
+¿Crees que tus deudas superan los 60 millones de pesos, o son menos de eso?`,
+options:[
+  {label:'"Más de 60M" / "Sí"', next:'MSG02'},
+  {label:'"Menos" / "No sé bien"', next:'RA01'}
+]},
+
+MSG02:{badge:'MSG-02 · F2 Calificación', speaker:'valeria', timing:'Inmediato tras confirmar ≥60M',
+text:`Entendido. Hemos ayudado a cientos de personas en situaciones similares — y siempre hay una salida.
+
+¿Cuál de estas opciones describe mejor tu situación hoy?
+1. Tengo deudas personales (bancos, tarjetas, créditos de consumo)
+2. Soy comerciante o tendero con deudas
+3. Tengo una empresa con dificultades financieras
+4. Ya tengo un proceso de insolvencia en curso`,
+options:[
+  {label:'Opción 1 — Deudas personales', next:'MSG03_OP1'},
+  {label:'Opción 2 — Comerciante', next:'MSG03_OP2'},
+  {label:'Opción 3 — Empresa', next:'MSG03_OP3'},
+  {label:'Opción 4 — Ya tiene proceso en curso', next:'SE05'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG03_OP1:{badge:'MSG-03 · F2 · Opción 1', speaker:'valeria', timing:'Adaptar según opción elegida en MSG-02',
+text:`VERSIÓN — Opción 1 (deudas personales):
+
+Entiendo. Las deudas personales pueden sentirse abrumadoras, especialmente cuando los bancos empiezan a presionar.
+
+¿Cuál es lo que más te está afectando en este momento?
+(!) Me están descontando del salario o nómina
+(-) Tengo embargos o demandas activas
+(~) Las llamadas de cobro no paran
+( ) Aún no hay acciones pero quiero prevenir`,
+note:'IMPORTANTE: si el lead elige (!) o (-) — activar bandera de urgencia en el CRM. MSG-04 usa la variante de urgencia.',
+options:[
+  {label:'(!) Me descuentan del salario/nómina', next:'MSG04_URGENTE'},
+  {label:'(-) Tengo embargos o demandas activas', next:'MSG04_URGENTE'},
+  {label:'(~) Las llamadas de cobro no paran', next:'MSG04_NORMAL'},
+  {label:'( ) Aún no hay acciones, quiero prevenir', next:'MSG04_NORMAL'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG03_OP2:{badge:'MSG-03 · F2 · Opción 2', speaker:'valeria', timing:'Adaptar según opción elegida en MSG-02',
+text:`VERSIÓN — Opción 2 (comerciante):
+
+Ser comerciante con deudas es una carga enorme, especialmente cuando hay que mantener el negocio funcionando al mismo tiempo.
+
+¿Qué es lo que más te preocupa hoy?
+(!) Deudas en cobro jurídico con bancos o proveedores
+(-) Demandas o embargos sobre el negocio
+(~) No puedo cumplir con los pagos del mes
+( ) Quiero reorganizarme antes de que empeore`,
+note:'IMPORTANTE: si el lead elige (!) o (-) — activar bandera de urgencia en el CRM. MSG-04 usa la variante de urgencia.',
+options:[
+  {label:'(!) Deudas en cobro jurídico', next:'MSG04_URGENTE'},
+  {label:'(-) Demandas o embargos sobre el negocio', next:'MSG04_URGENTE'},
+  {label:'(~) No puedo cumplir los pagos del mes', next:'MSG04_NORMAL'},
+  {label:'( ) Quiero reorganizarme antes de que empeore', next:'MSG04_NORMAL'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG03_OP3:{badge:'MSG-03 · F2 · Opción 3', speaker:'valeria', timing:'Adaptar según opción elegida en MSG-02',
+text:`VERSIÓN — Opción 3 (empresa):
+
+[El guion indica: "adaptar con 'empresa' en lugar de deudas personales. Mismas 4 opciones de punto de dolor." — no se incluyó copy literal para esta variante en el documento; se muestra la estructura de Opción 1 adaptada al contexto de empresa]
+
+Entiendo. Las dificultades financieras de tu empresa pueden sentirse abrumadoras, especialmente cuando hay que seguir operando al mismo tiempo.
+
+¿Qué es lo que más te está afectando en este momento?
+(!) Descuentos o embargos sobre cuentas de la empresa
+(-) Tengo demandas activas
+(~) Las llamadas de cobro no paran
+( ) Aún no hay acciones pero quiero prevenir`,
+note:'IMPORTANTE: si el lead elige (!) o (-) — activar bandera de urgencia en el CRM. MSG-04 usa la variante de urgencia.',
+options:[
+  {label:'(!) Descuentos/embargos sobre cuentas', next:'MSG04_URGENTE'},
+  {label:'(-) Tengo demandas activas', next:'MSG04_URGENTE'},
+  {label:'(~) Las llamadas de cobro no paran', next:'MSG04_NORMAL'},
+  {label:'( ) Quiero prevenir', next:'MSG04_NORMAL'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG04_NORMAL:{badge:'MSG-04 · F2', speaker:'valeria', timing:'Inmediato',
+text:`Gracias por contarme. Lo que describes tiene solución legal — de eso nos ocupamos en Atria.
+
+Llevamos 7 años y más de 973 casos resueltos, con más de 97 mil millones de pesos negociados para nuestros clientes.
+
+¿Hace cuánto tiempo llevas cargando con esta situación?`,
+note:'Pregunta de conexión emocional, no de calificación. Cualquier respuesta lleva a MSG-05.',
+options:[
+  {label:'Responde (cualquier respuesta)', next:'MSG05_NORMAL'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG04_URGENTE:{badge:'MSG-04 · Variante urgente', speaker:'valeria', timing:'Inmediato — si eligió embargos activos',
+text:`Gracias por contarme. Lo que describes requiere atención urgente — los embargos tienen tiempos legales que no podemos ignorar.
+
+En Atria llevamos 7 años y más de 973 casos resueltos. Sabemos cómo frenar este proceso y protegerte.
+
+¿Hace cuánto tiempo empezó esta situación?`,
+options:[
+  {label:'Responde (cualquier respuesta)', next:'MSG05_URGENTE'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG05_NORMAL:{badge:'MSG-05 · F3 Agendamiento', speaker:'valeria', timing:'Tras cualquier respuesta a MSG-04',
+text:`Ya es suficiente tiempo cargando con eso. Vamos a resolverlo juntos.
+
+Por eso quiero invitarte a una asesoría gratuita y confidencial con nuestro equipo especializado — una reunión de 1 hora por videollamada donde vamos a:
+✓ Revisar tu situación financiera y jurídica en detalle
+✓ Identificar embargos, demandas o riesgos que quizás no conoces
+✓ Explicarte cuál es la mejor ruta legal para tu caso
+
+Sin costos. Sin compromisos. Solo claridad.
+
+¿Te gustaría agendarla?`,
+options:[
+  {label:'"Sí" / "Claro" / "Me interesa"', next:'MSG06'},
+  {label:'"¿Tiene costo? / ¿Es gratis?"', next:'MSG05B'},
+  {label:'"Déjame pensarlo"', next:'MSG05C'},
+  {label:'"¿Cómo funciona el proceso?"', next:'MSG05D'},
+  {label:'⏱ No responde en 4 horas', next:'RE01_GENERIC'}
+]},
+
+MSG05_URGENTE:{badge:'MSG-05 · Variante urgente', speaker:'valeria', timing:'Tras cualquier respuesta a MSG-04 urgente',
+text:`Los embargos activos tienen solución legal — pero el tiempo importa.
+
+Quiero conseguirte una asesoría gratuita y urgente con nuestro equipo esta semana. En 1 hora revisamos tu caso y definimos cómo frenar el proceso y protegerte.
+
+Sin costos. Sin compromisos. ¿Cuándo puedes?`,
+options:[
+  {label:'"Sí" / da disponibilidad', next:'MSG06'},
+  {label:'"¿Tiene costo?"', next:'MSG05B'},
+  {label:'"Déjame pensarlo"', next:'MSG05C'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG05B:{badge:'MSG-05B', speaker:'valeria', timing:'Solo si pregunta por el costo',
+text:`Completamente gratuita! Cero costo, cero letra pequeña.
+
+Es nuestra forma de mostrarte que podemos ayudarte — antes de cualquier proceso formal.
+
+Solo tú y nuestros abogados, sin compromisos de ningún tipo.
+
+¿Te agendo un espacio esta semana?`,
+options:[{label:'Acepta agendar', next:'MSG06'}]},
+
+MSG05C:{badge:'MSG-05C', speaker:'valeria', timing:"Solo si dice 'déjame pensarlo'",
+text:`Por supuesto, tómatelo con calma.
+
+Solo te digo algo que muchos de nuestros clientes nos repiten: ojalá hubieran pedido ayuda antes.
+
+Cuánto más tiempo pasa, menos opciones tenemos para protegerte.
+
+¿Puedo agendarte algo para esta semana? Si algo cambia, puedes cancelar sin problema.`,
+options:[
+  {label:'Acepta agendar', next:'MSG06'},
+  {label:'⏱ Sigue sin responder', next:'RE01_GENERIC'}
+]},
+
+MSG05D:{badge:'MSG-05D', speaker:'valeria', timing:'Solo si pide explicación del proceso',
+text:`Con gusto te explico brevemente:
+
+El proceso de insolvencia es una figura legal que permite a personas naturales reorganizar sus deudas de forma protegida. Mientras el proceso está activo, los acreedores no pueden demandarte ni embargarte.
+
+Pero cada caso es diferente — la mejor forma de saber qué aplica para ti es en la asesoría gratuita con nuestros abogados.
+
+¿Te la agendo?`,
+note:'No dar demasiada información aquí — el objetivo es mantener el canal hacia el agendamiento.',
+options:[{label:'Acepta agendar', next:'MSG06'}]},
+
+MSG06:{badge:'MSG-06 · Datos', speaker:'valeria', timing:'Tras confirmar interés',
+text:`Perfecto. Para reservar tu espacio solo necesito un par de datos.
+
+¿Cuál es tu nombre completo?`,
+note:'Un dato a la vez — no pedir nombre + correo en el mismo mensaje. Reduce fricción.',
+options:[
+  {label:'Da su nombre', next:'MSG07'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG07:{badge:'MSG-07 · Datos', speaker:'valeria', timing:'Tras recibir nombre',
+text:`Gracias. ¿Y tu correo electrónico?
+(Te enviaremos la confirmación y el link de la videollamada)`,
+options:[
+  {label:'Da su correo', next:'MSG08'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG08:{badge:'MSG-08 · Agendamiento', speaker:'valeria', timing:'Tras recibir correo',
+text:`Listo! Tengo estos horarios disponibles para ti:
+• [Día 1] a las [hora]
+• [Día 2] a las [hora]
+• [Día 3] a las [hora]
+
+¿Cuál te funciona mejor?`,
+note:'Máximo 3 opciones. NO incluir días festivos (corregir el bug del calendario).',
+options:[
+  {label:'Elige un horario', next:'MSG09'},
+  {label:'"Ninguno me queda"', next:'MSG08B'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+MSG08B:{badge:'MSG-08B', speaker:'valeria', timing:"Solo si 'ninguno me queda'",
+text:`[El guion no incluye el copy literal de este mensaje — solo indica: "ofrecer 3 horarios nuevos". Sigue la misma estructura que MSG-08 con una nueva terna de horarios.]`,
+options:[
+  {label:'Elige uno de los nuevos horarios', next:'MSG09'},
+  {label:'⏱ Sigue sin responder', next:'RE01_GENERIC'}
+]},
+
+MSG09:{badge:'MSG-09 · Confirmación', speaker:'sistema', timing:'Inmediato tras elegir horario',
+text:`Confirmado!
+
+Tu asesoría gratuita con Atria está agendada para:
+• [Día y fecha]
+• [Hora]
+• Videollamada por Google Meet
+
+Te enviaremos el link de acceso antes de la reunión. Revisa también tu correo.
+
+Nos vemos pronto!`,
+note:'CRM: crear cita + enviar email de confirmación + activar automáticamente la secuencia post-agendamiento completa.',
+options:[{label:'Continuar → secuencia post-agendamiento', next:'EMAIL'}]},
+
+EMAIL:{badge:'EMAIL · P1', speaker:'email', timing:'Hora 0 — simultáneo a MSG-09',
+text:`Asunto: Confirmación de tu consultoría gratuita con ATRIA
+
+Hola,
+
+Tu asesoría gratuita con el equipo de Atria ha quedado confirmada para el [fecha] a las [hora].
+
+La reunión se realizará por videollamada a través de Google Meet. Te enviaremos el link de acceso antes de la sesión.
+
+Estamos listos para revisar tu caso contigo.
+
+• Equipo Atria Consultoría Legal y Financiera`,
+options:[{label:'Continuar →', next:'MSG10'}]},
+
+MSG10:{badge:'MSG-10 · Nota de voz Majo #1', speaker:'majo', timing:'30–60 min después del agendamiento',
+text:`Hola, soy Majo, directora del equipo jurídico de Atria. Me alegra mucho que hayas dado este paso — de verdad.
+
+Sé que tomar esta decisión no siempre es fácil. Quiero que sepas que en Atria vas a estar acompañado por un equipo que te escucha, te entiende y trabaja para encontrar la mejor salida para tu caso.
+
+En nuestra asesoría vamos a revisar todo juntos y te voy a dar claridad sobre el mejor camino a seguir.
+
+Nos vemos pronto! Y si tienes alguna pregunta antes de la cita, escríbenos aquí.`,
+note:'Sin nombre del lead — 100% automatizable. Mayor impacto emocional de toda la secuencia post-agendamiento.',
+options:[{label:'Continuar →', next:'MSG11'}]},
+
+MSG11:{badge:'MSG-11 · Sistema', speaker:'sistema', timing:'1–2 horas después de MSG-10',
+text:`Para aprovechar al máximo tu asesoría, te recomendamos tener a mano:
+• Listado de las entidades a las que les debes
+• Monto aproximado de cada deuda
+• Estado actual: al día, en mora o en cobro jurídico
+
+No necesitas documentos físicos — con estos datos básicos ya podemos trabajar.
+
+La reunión es por Google Meet y te enviaremos el link antes de la cita.`,
+options:[{label:'Continuar → D-2', next:'MSG12'}]},
+
+MSG12:{badge:'MSG-12 · Video Majo · P2', speaker:'majo', timing:'D-2, en la mañana — 2 días antes de la cita',
+text:`[Texto de acompañamiento al video: "Antes de tu asesoría, Majo quiere contarte qué vas a vivir en la reunión. Nos vemos pronto!"]
+
+GUION DEL VIDEO:
+Hola, soy Majo, directora del equipo jurídico de Atria. Quiero contarte qué vas a vivir en tu asesoría para que llegues con toda la claridad y la confianza que mereces.
+
+En nuestra reunión vamos a hacer tres cosas:
+
+Primero, vamos a revisar tu situación financiera completa — quiénes son tus acreedores, cuánto debes y en qué estado está cada deuda.
+
+Segundo, vamos a identificar si hay embargos, demandas o descuentos de nómina que te estén afectando — o que puedan venir.
+
+Y tercero, te voy a explicar con total claridad cuál es la mejor estrategia legal para tu caso. Sin tecnicismos, con pasos concretos.
+
+Hemos ayudado a cientos de familias a recuperar su tranquilidad financiera, y quiero que tú seas la próxima historia de éxito.
+
+Nos vemos muy pronto!`,
+options:[{label:'Continuar → D-1', next:'MSG13'}]},
+
+MSG13:{badge:'MSG-13 · D-1', speaker:'valeria', timing:'D-1 — 9 a 10 AM',
+text:`Hola! Mañana es tu asesoría gratuita con Atria a las [hora].
+
+¿Confirmas que puedes asistir?
+• Sí, ahí estaré
+• Necesito reagendar`,
+options:[
+  {label:'"Sí" / "Confirmo" / "Ahí estaré"', next:'MSG13OK'},
+  {label:'"Necesito reagendar"', next:'MSG13C'},
+  {label:'⏱ No responde en 3 horas', next:'MSG13B'}
+]},
+
+MSG13OK:{badge:'MSG-13-OK', speaker:'valeria', timing:'Inmediato tras confirmación positiva',
+text:`Perfecto! El equipo ya está listo para recibirte.
+
+Recuerda tener a mano el listado de tus deudas si lo preparaste.
+
+Te enviaremos el link de Google Meet antes de la reunión. Nos vemos!`,
+options:[{label:'Continuar → día de la cita', next:'MSG14'}]},
+
+MSG13B:{badge:'MSG-13B · Nota de voz Majo #2', speaker:'majo', timing:'D-1 tarde — solo si no confirmó en 3 horas',
+text:`Hola, soy Majo de Atria. Tenemos una asesoría programada para mañana y quiero asegurarme de que todo esté bien de tu parte.
+
+Si necesitas cambiar el horario por cualquier razón, escríbenos aquí y con mucho gusto te buscamos otro espacio.
+
+Tu situación nos importa y el equipo está listo para acompañarte. Esperamos verte mañana!`,
+note:'Sin nombre del lead — 100% automatizable. La voz real de Majo en el momento crítico de posible no-show tiene un impacto que el texto no puede replicar.',
+options:[
+  {label:'Confirma después de escuchar la nota', next:'MSG13OK'},
+  {label:'Pide reagendar', next:'MSG13C'},
+  {label:'Sigue sin responder (se envía MSG-14 igual)', next:'MSG14'}
+]},
+
+MSG13C:{badge:'MSG-13C · Reagendamiento', speaker:'valeria', timing:'Solo si pide reagendar',
+text:`Sin problema! Estos horarios están disponibles:
+• [Nuevo día 1] a las [hora]
+• [Nuevo día 2] a las [hora]
+• [Nuevo día 3] a las [hora]
+
+¿Cuál te queda mejor?`,
+note:'CRM: actualizar cita + reiniciar la secuencia post-agendamiento completa desde MSG-10.',
+options:[{label:'Elige nuevo horario — reinicia secuencia', next:'MSG10'}]},
+
+MSG14:{badge:'MSG-14 · Día de la cita', speaker:'valeria', timing:'30 minutos antes',
+text:`Hola! En 30 minutos comienza tu asesoría con Atria.
+
+Aquí está tu link para conectarte:
+[LINK GOOGLE MEET]
+
+El equipo ya está listo. Si preparaste el listado de deudas, tenlo a mano.`,
+options:[
+  {label:'El lead se conecta a la reunión', next:'END_SUCCESS'},
+  {label:'El lead NO se conecta (no-show)', next:'PNS01'}
+]},
+
+PNS01:{badge:'PNS-01 · Recuperación no-show', speaker:'valeria', timing:'+15–20 min después de la hora programada',
+text:`Hola! Notamos que no pudiste conectarte a tu asesoría de hoy.
+
+¿Todo está bien? Si algo se presentó, cuéntanos — con gusto te buscamos un nuevo espacio esta semana.`,
+note:'Activar SOLO si el equipo confirma que el lead no se conectó a Google Meet. No enviar automáticamente sin verificar.',
+options:[
+  {label:'Responde y quiere reagendar', next:'MSG10'},
+  {label:'No responde (pasa a D+1)', next:'PNS02'}
+]},
+
+PNS02:{badge:'PNS-02 · Recuperación no-show', speaker:'valeria', timing:'D+1 del no-show',
+text:`Hola! Ayer tuvimos tu asesoría programada y queremos asegurarnos de que estés bien.
+
+Si hubo algún imprevisto, podemos reagendar. Tenemos disponibilidad esta semana:
+• [Día 1] a las [hora]
+• [Día 2] a las [hora]
+
+¿Cuál te funciona?`,
+options:[
+  {label:'Elige nuevo horario — reactiva secuencia', next:'MSG10'},
+  {label:'⏱ Sin respuesta', next:'PNS03'}
+]},
+
+PNS03:{badge:'PNS-03 · Cierre final no-show', speaker:'valeria', timing:'D+3 del no-show',
+text:`Hola, paso a saludarte por última vez.
+
+Si en algún momento decides retomar el proceso, aquí estaremos con la asesoría gratuita disponible.
+
+Que todo te vaya muy bien!`,
+note:'Lead pasa a lista de retargeting en Meta Ads.',
+options:[]},
+
+END_SUCCESS:{badge:'✅ Fin del camino', speaker:'sistema', timing:'',
+text:`El lead se conectó a su asesoría gratuita. Aquí termina el recorrido del bot — la conversación continúa con el equipo humano de asesores en la videollamada.`,
+options:[]},
+
+/* ---------- RAMAL A ---------- */
+
+RA01:{badge:'RA-01 · Ramal A', speaker:'valeria', timing:'Inmediato tras confirmar deuda <60M COP',
+text:`Atria debe decidir entre dos rutas antes de activar el bot: Opción A (consulta paga $150.000 COP) u Opción B (recurso gratuito). Solo una de las dos se implementa en el bot real — elige cuál ver:`,
+options:[
+  {label:'Ver Opción A — consulta con costo', next:'RA01_A'},
+  {label:'Ver Opción B — recurso gratuito', next:'RA01_B'}
+]},
+
+RA01_A:{badge:'RA-01 · Opción A', speaker:'valeria', timing:'Inmediato tras confirmar deuda <60M COP',
+text:`Gracias por contarme. Para deudas como la tuya contamos con una consulta especializada de $150.000 COP — una sesión de 45 minutos donde nuestros abogados diseñan contigo una estrategia para negociar y manejar tus deudas.
+
+¿Te gustaría saber más?`,
+options:[
+  {label:'"Sí, me interesa"', next:'RA02'},
+  {label:'"No, es muy caro" / "No tengo"', next:'RA03'},
+  {label:'"¿Por qué cobran si es pequeña?"', next:'RA01B'},
+  {label:'⏱ No responde', next:'RE01_GENERIC'}
+]},
+
+RA01_B:{badge:'RA-01 · Opción B', speaker:'valeria', timing:'Inmediato tras confirmar deuda <60M COP',
+text:`Gracias por contarme. Nuestra asesoría gratuita está diseñada para deudas mayores a 60 millones, pero no queremos dejarte sin orientación.
+
+Te compartimos un video donde Majo explica exactamente qué puedes hacer con tus deudas:
+• [LINK VIDEO YOUTUBE]
+
+Si en algún momento tu situación cambia, aquí estaremos.`,
+note:'CRM: registrar como "prospecto frío — recurso enviado". Incluir en lista de retargeting para Meta Ads.',
+options:[]},
+
+RA01B:{badge:'RA-01B · Justificación de valor', speaker:'valeria', timing:'Solo si pregunta por qué cobran — Opción A',
+text:`Entendemos la pregunta — y es muy válida.
+
+La consulta de $150.000 te da un diagnóstico real de tu situación en 45 minutos: identificamos riesgos legales que quizás no conoces y te damos opciones concretas para manejar tus deudas.
+
+No es una llamada genérica — es tiempo dedicado exclusivamente a tu caso con un abogado especializado.
+
+¿Le damos una oportunidad?`,
+options:[
+  {label:'Acepta', next:'RA02'},
+  {label:'Sigue rechazando', next:'RA03'}
+]},
+
+RA02:{badge:'RA-02 · Agendamiento pago', speaker:'valeria', timing:'Tras aceptar consulta paga ($150k) — Opción A',
+text:`Perfecto! La consulta de $150.000 incluye:
+✓ Diagnóstico completo de tu situación financiera
+✓ Revisión de riesgos legales (embargos, demandas)
+✓ Estrategia personalizada para negociar tus deudas
+✓ 45 minutos con un abogado especializado, por videollamada
+
+Para agendarla, ¿cuál es tu nombre completo?`,
+note:'A partir de aquí: mismo flujo que MSG-07 en adelante (correo — horarios — confirmación — secuencia post-agendamiento completa).',
+options:[{label:'Da su nombre — continúa con el correo', next:'MSG07'}]},
+
+RA03:{badge:'RA-03 · Cierre con recurso', speaker:'valeria', timing:'Aplica Opción B o si rechaza el costo',
+text:`Entendemos perfectamente.
+
+Queremos que tengas claridad sobre tus opciones de todas formas:
+• [LINK — Video de Majo: "Qué hacer cuando tus deudas superan los 30 millones"]
+
+Si en algún momento tu situación cambia o tienes más preguntas, aquí estaremos con mucho gusto.
+
+Que todo mejore pronto!`,
+note:'CRM: registrar como "prospecto frío — recurso enviado". Incluir en lista de retargeting para Meta Ads.',
+options:[]},
+
+/* ---------- RE-ENGAGEMENT GENÉRICO ---------- */
+
+RE01_GENERIC:{badge:'RE-01 · Re-engagement', speaker:'valeria', timing:'3–4 horas después del silencio',
+text:`Hola! Solo quería asegurarme de que te llegó mi mensaje.
+
+Entiendo que estas decisiones se toman con calma — y eso está bien. Aquí estaré cuando quieras hablar.`,
+note:'Tono tranquilo, sin presión. No repetir la oferta todavía.',
+options:[{label:'Continuar → D+1', next:'RE02_GENERIC'}]},
+
+RE02_GENERIC:{badge:'RE-02 · Re-engagement', speaker:'valeria', timing:'D+1 — al día siguiente por la mañana',
+text:`Hola de nuevo! Quiero compartirte algo que muchos de nuestros clientes nos dicen:
+"Ojalá hubiera pedido ayuda antes."
+
+Las deudas no desaparecen solas — pero con la estrategia correcta sí se pueden manejar y detener los cobros, los embargos y los descuentos de nómina.
+
+¿Te puedo agendar una asesoría gratuita esta semana? Solo 1 hora puede cambiar el panorama.`,
+note:'Ángulo: urgencia + esperanza. La asesoría gratuita se menciona explícitamente.',
+options:[
+  {label:'Responde y quiere agendar', next:'MSG06'},
+  {label:'⏱ No responde — D+3', next:'RE03_GENERIC'}
+]},
+
+RE03_GENERIC:{badge:'RE-03 · Cierre respetuoso', speaker:'valeria', timing:'D+3 — cierre suave final',
+text:`Hola, paso a saludarte por última vez.
+
+Si en algún momento decides que quieres hablar sobre tu situación, aquí estaremos. La asesoría es gratuita y puedes escribirnos cuando quieras.
+
+Que todo te vaya muy bien!`,
+note:'Lead pasa a lista de retargeting en Meta Ads. Un cierre respetuoso a veces reactiva leads que no respondieron los mensajes anteriores.',
+options:[]},
+
+/* ---------- SITUACIONES ESPECIALES ---------- */
+
+SE01:{badge:'SE-01 · Situación especial', speaker:'valeria', timing:"Cuando el lead dice 'ya tengo un abogado'",
+text:`Qué bueno que ya tienes acompañamiento!
+
+Igual, muchos de nuestros clientes vinieron a pedirnos una segunda opinión y descubrieron opciones que no habían considerado — sin ningún costo ni compromiso.
+
+¿Te parece si agendamos una asesoría gratuita de 1 hora solo para asegurarte de que estás en el mejor camino posible?`,
+options:[
+  {label:'Acepta', next:'MSG06'},
+  {label:'Rechaza', next:'RE03_GENERIC'}
+]},
+
+SE02:{badge:'SE-02 · Situación especial', speaker:'valeria', timing:"Cuando el lead dice 'es para otra persona' o consulta por un familiar",
+text:`Qué detalle que estés ayudando a alguien que quieres!
+
+Podemos agendar la asesoría para esa persona — solo necesito conocer un poco su situación para orientarla correctamente.
+
+¿Cuánto suman aproximadamente sus deudas?`,
+note:'Continuar flujo normal desde MSG-01. El CRM registra el contacto a nombre de quien escribe, con nota de que la asesoría es para un tercero.',
+options:[{label:'Continúa flujo normal (monto de deuda)', next:'MSG01'}]},
+
+SE03:{badge:'SE-03 · Situación especial', speaker:'valeria', timing:'Lead frustrado o agresivo',
+text:`Entiendo tu frustración y es completamente válida. Cuando las deudas se acumulan, es agotador.
+
+No voy a enviarte más mensajes automáticos. Prefiero que uno de nuestros asesores te llame directamente para escucharte y ayudarte de forma personalizada.
+
+¿Puedo pedirle que te contacte hoy?`,
+note:'CRM: registrar como "escalar a asesor humano — urgente". El bot NO debe continuar el flujo automático con este lead.',
+options:[
+  {label:'Acepta la llamada', next:'END_ESCALATE'},
+  {label:'No responde', next:'RE03_GENERIC'}
+]},
+
+END_ESCALATE:{badge:'📞 Escalado a humano', speaker:'sistema', timing:'',
+text:`Un asesor humano toma el caso. El CRM alerta al equipo. Aquí termina la intervención automática del bot.`,
+options:[]},
+
+SE04:{badge:'SE-04 · Situación especial', speaker:'valeria', timing:'Urgencia extrema — embargo o descuento de nómina activo hoy',
+text:`Esto es urgente y requiere atención inmediata. Los embargos y descuentos de nómina tienen tiempos legales específicos — cada día cuenta.
+
+Voy a buscarte el horario más próximo disponible.
+
+[Día más cercano disponible] a las [hora]
+
+¿Puedes en ese espacio?`,
+note:'Si hay disponibilidad el mismo día, ofrecerla primero. Marcar en CRM como "urgente — prioridad alta". Esta situación justifica acortar el flujo de calificación e ir directo al agendamiento.',
+options:[{label:'Confirma ese horario — agendamiento directo', next:'MSG09'}]},
+
+SE05:{badge:'SE-05 · Situación especial', speaker:'valeria', timing:'Proceso de insolvencia en curso — Opción 4 en MSG-02',
+text:`Entendido — entonces ya estás en camino.
+
+Para que el proceso avance de la mejor manera, es importante tener acompañamiento especializado en cada etapa.
+
+¿Tu proceso está activo y marchando bien, o tiene alguna dificultad?
+(+) Está activo y avanzando bien
+(-) Está pausado o con dificultades
+(!) Tengo problemas con mi representación actual`,
+options:[
+  {label:'(+) Activo y avanzando bien', next:'SE05_END'},
+  {label:'(-) Pausado o con dificultades', next:'MSG05_NORMAL'},
+  {label:'(!) Problemas con representación', next:'SE03'}
+]},
+
+SE05_END:{badge:'✅ Cierre cordial', speaker:'valeria', timing:'',
+text:`Perfecto, si necesitas orientación adicional, aquí estamos. Éxitos!`,
+options:[]}
+
+};
+
+const SILENCIOS = [
+{ttl:'Punto 1 — Silencio después de MSG-01', ctx:'Contexto disponible: llegó desde el anuncio, nada más', msgs:[
+ {lbl:'3–4h', txt:'Hola! Solo quería asegurarme de que te llegó mi mensaje. Cuando quieras, dime cuánto suman tus deudas y te oriento.'},
+ {lbl:'D+1', txt:'Hola de nuevo. Sé que las situaciones de deuda pueden sentirse abrumadoras — por eso existe Atria. En 1 hora de asesoría gratuita podemos darte claridad y una ruta de salida. ¿Me cuentas tu situación?'},
+ {lbl:'D+3', txt:'Hola, paso a saludarte por última vez. Si en algún momento decides que quieres hablar sobre tu situación, aquí estaremos. La asesoría es gratuita. Que todo te vaya muy bien! [Lead pasa a lista de retargeting en Meta Ads]'}
+]},
+{ttl:'Punto 2 — Silencio después de MSG-02', ctx:'Contexto disponible: monto de deuda confirmado (≥60M)', msgs:[
+ {lbl:'3–4h', txt:'Hola! Me quedé esperando tu respuesta. Para orientarte bien, ¿cuál de estas describe mejor tu situación?\n1. Deudas personales 2. Soy comerciante 3. Empresa con dificultades 4. Ya tengo proceso de insolvencia'},
+ {lbl:'D+1', txt:'Hola! Hace unos días nos contaste que tus deudas suman más de 60 millones. Eso tiene solución — y queremos ayudarte a encontrarla. ¿Te puedo agendar una asesoría gratuita esta semana?'},
+ {lbl:'D+3', txt:'Hola, paso a saludarte por última vez. Si en algún momento decides retomar el proceso, aquí estaremos con la asesoría gratuita. Que todo te vaya bien!'}
+]},
+{ttl:'Punto 3 — Silencio después de MSG-03', ctx:'Contexto disponible: tipo de situación elegida (ej. deudas personales)', msgs:[
+ {lbl:'3–4h', txt:'Hola! ¿Pudiste ver mi pregunta? Solo quiero entender mejor tu situación para orientarte de la forma más precisa. ¿Cuál es lo que más te está afectando hoy?'},
+ {lbl:'D+1', txt:'Hola! Sabemos que cargar con [deudas personales / ser comerciante con deudas / tener empresa en dificultades] es agotador. En Atria hemos ayudado a cientos de personas en exactamente esa situación. ¿Te agendo una asesoría gratuita? — El bot personaliza el texto entre corchetes según la opción elegida en MSG-02.'},
+ {lbl:'D+3', txt:'Hola, paso a saludarte por última vez. La asesoría sigue disponible y es gratuita cuando quieras retomar. Que todo te vaya muy bien!'}
+]},
+{ttl:'Punto 4 — Silencio después de MSG-04', ctx:'Contexto disponible: tipo + punto de dolor + social proof enviado', msgs:[
+ {lbl:'3–4h', txt:'Hola! No importa hace cuánto tiempo llevas con esto — lo que importa es que estás buscando una salida. ¿Te agendo una asesoría gratuita esta semana?'},
+ {lbl:'D+1', txt:'Hola de nuevo. Muchos de nuestros clientes nos dicen: "Ojalá hubiera pedido ayuda antes." Las deudas no desaparecen solas — pero con la estrategia correcta sí se puede frenar lo que te está afectando. ¿Hablamos esta semana?'},
+ {lbl:'D+3', txt:'Hola, paso a saludarte por última vez. La asesoría gratuita sigue disponible cuando quieras. Que todo te vaya muy bien!'}
+]},
+{ttl:'Punto 5 — Aceptó agendar pero no dio nombre (MSG-06)', ctx:'Contexto disponible: el lead dijo "sí" a la asesoría — intención explícita confirmada. Seguimiento más rápido: 1–2h.', msgs:[
+ {lbl:'1–2h', txt:'Hola! Quedamos a un paso de reservar tu asesoría gratuita. Solo necesito tu nombre completo para apartar el espacio. ¿Me lo compartes?'},
+ {lbl:'D+1', txt:'Hola, ayer ibas a agendar tu asesoría gratuita con Atria y quedamos a la mitad. Si aún quieres ese espacio, dime tu nombre y te reservo un horario para esta semana.'},
+ {lbl:'D+3', txt:'Hola, la asesoría gratuita sigue disponible para ti. Escríbenos cuando quieras retomar. Que todo te vaya bien!'}
+]},
+{ttl:'Punto 6 — Dio nombre pero no dio correo (MSG-07)', ctx:'Contexto disponible: nombre completo del lead disponible en CRM (a partir de aquí el bot puede usar el nombre)', msgs:[
+ {lbl:'1–2h', txt:'[Nombre] solo falta tu correo electrónico para confirmar tu cita y enviarte el link de la videollamada. ¿Me lo compartes?'},
+ {lbl:'D+1', txt:'[Nombre], solo falta un dato para confirmar tu asesoría gratuita — tu correo. Es solo para enviarte la confirmación y el link de acceso.'},
+ {lbl:'D+3', txt:'[Nombre], tu espacio en Atria sigue disponible. Cuando quieras terminar el agendamiento, escríbenos. Que todo te vaya bien!'}
+]},
+{ttl:'Punto 7 — Dio correo pero no eligió horario (MSG-08)', ctx:'Contexto disponible: nombre + correo en CRM — a un clic de agendar', msgs:[
+ {lbl:'1–2h', txt:'[Nombre] solo falta elegir el horario para confirmar tu asesoría gratuita. ¿Cuál de estos te funciona?\n• [Día 1] a las [hora] • [Día 2] a las [hora] • [Día 3] a las [hora]'},
+ {lbl:'D+1', txt:'[Nombre], ya tienes todo listo — solo falta elegir el horario. ¿Puedes esta semana? Dime cuál y confirmo tu espacio en segundos.'},
+ {lbl:'D+3', txt:'[Nombre], tu espacio en Atria sigue disponible. Cuando quieras agendar, escríbenos. Que todo te vaya muy bien!'}
+]},
+{ttl:'Punto 8 — No confirmó asistencia D-1 (MSG-13)', ctx:'Contexto disponible: cita agendada — el lead no respondió a la confirmación', msgs:[
+ {lbl:'3h', txt:'Manejo vía Nota de voz de Majo (MSG-13B) — ver guion completo en la Guía de Producción. La nota de voz tiene mayor impacto emocional que texto en este momento crítico.'},
+ {lbl:'Día de la cita', txt:'Enviar MSG-14 de todas formas (link de acceso 30 min antes) aunque no haya confirmado.'},
+ {lbl:'D+1', txt:'Si no se conectó: PNS-01 (15–20 min después de la hora) — PNS-02 (D+1) — PNS-03 (D+3). Ver la secuencia completa de no-show en la sección de post-agendamiento del simulador.'}
+]}
+];
+
+const PRODUCCION = [
+{ttl:'Nota de voz #1 — Bienvenida post-agendamiento (MSG-10)', dur:'35–45 segundos', envio:'30–60 minutos después del agendamiento', tono:'Cálido, cercano, esperanzador — como hablarle a una persona asustada que acaba de dar el primer paso',
+text:`Hola, soy Majo, directora del equipo jurídico de Atria. Me alegra mucho que hayas dado este paso — de verdad.
+
+Sé que tomar esta decisión no siempre es fácil. Quiero que sepas que en Atria vas a estar acompañado por un equipo que te escucha, te entiende y trabaja para encontrar la mejor salida para tu caso.
+
+En nuestra asesoría vamos a revisar todo juntos y te voy a dar claridad sobre el mejor camino a seguir.
+
+Nos vemos pronto! Y si tienes alguna pregunta antes de la cita, escríbenos aquí.`,
+specs:{'Lugar de grabación':'Espacio silencioso, sin eco ni ruido de fondo','Nombre del archivo':'voz-majo-bienvenida-v1.mp3','Micrófono':'Buena calidad — evitar el del teléfono si es posible','Tono de voz':'Cálido, pausado — no leer en voz alta, HABLAR de verdad','Formato de entrega':'MP3 o M4A — el equipo lo convierte a formato WhatsApp','Sin ruido ambiental':'Cerrar ventanas, apagar aires, avisar que no interrumpan'}},
+
+{ttl:'Video #1 — Qué esperar en la asesoría (MSG-12)', dur:'60–90 segundos', envio:'D-2 — 2 días antes de la cita, en la mañana', tono:'Profesional pero cercano — como si le explicaras a una amiga, no como si dictas una clase',
+text:`Hola, soy Majo, directora del equipo jurídico de Atria. Quiero contarte qué vas a vivir en tu asesoría para que llegues con toda la claridad y la confianza que mereces.
+
+En nuestra reunión vamos a hacer tres cosas:
+
+Primero, vamos a revisar tu situación financiera completa — quiénes son tus acreedores, cuánto debes y en qué estado está cada deuda.
+
+Segundo, vamos a identificar si hay embargos, demandas o descuentos de nómina que te estén afectando — o que puedan venir.
+
+Y tercero, te voy a explicar con total claridad cuál es la mejor estrategia legal para tu caso. Sin tecnicismos, con pasos concretos.
+
+Hemos ayudado a cientos de familias a recuperar su tranquilidad financiera, y quiero que tú seas la próxima historia de éxito.
+
+Nos vemos muy pronto!`,
+specs:{'Formato de video':'Vertical 9:16 para WhatsApp','Audio':'Micrófono de solapa o de escritorio — NO el de la cámara','Encuadre':'Busto completo — cámara a la altura de los ojos','Nombre del archivo':'video-majo-asesoria-v1.mp4','Fondo':'Oficina, backdrop profesional o fondo branded de Atria','Resolución mínima':'1080 x 1920px (Full HD vertical)','Iluminación':'Luz frontal difusa — sin sombras duras en el rostro','Post-producción':'Subtítulos opcionales — aumentan retención en WhatsApp'}},
+
+{ttl:'Nota de voz #2 — Confirmación D-1 sin respuesta (MSG-13B)', dur:'25–35 segundos', envio:'D-1 tarde — solo si el lead no confirmó asistencia en 3 horas', tono:'Cálido, sin presión — como llamar a un amigo para recordarle un plan compartido',
+text:`Hola, soy Majo de Atria. Tenemos una asesoría programada para mañana y quiero asegurarme de que todo esté bien de tu parte.
+
+Si necesitas cambiar el horario por cualquier razón, escríbenos aquí y con mucho gusto te buscamos otro espacio.
+
+Tu situación nos importa y el equipo está listo para acompañarte. Esperamos verte mañana!`,
+specs:{'Lugar de grabación':'Mismo setup que Nota de voz #1 — grabar en la misma sesión','Duración objetivo':'No superar 35 segundos — mensajes breves se escuchan más','Formato de entrega':'MP3 o M4A','Tono de voz':'Sin urgencia ni presión — genuinamente amable y cercano','Nombre del archivo':'voz-majo-confirmacion-d1-v1.mp3','Recomendación':'Grabar inmediatamente después de la Nota #1 para consistencia'}}
+];
+
+/* ================= RENDER HELPERS ================= */
+
+function speakerMeta(sp){
+  if(sp==='majo') return {name:'Majo — Nota de voz / Video', icon:'🎙️'};
+  if(sp==='sistema') return {name:'Sistema / Automático', icon:'⚙️'};
+  if(sp==='email') return {name:'Email automático', icon:'✉️'};
+  return {name:'Valeria (IA)', icon:'💬'};
+}
+
+function paragraphs(text){
+  return text.split(/\n\n/).map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('');
+}
+
+function bubbleHTML(nodeId){
+  const n = NODES[nodeId];
+  const sm = speakerMeta(n.speaker);
+  return `<div class="bubble ${n.speaker}">
+    <div class="tab-label">${n.badge}</div>
+    <div class="meta-row">
+      <span class="speaker"><span class="icon">${sm.icon}</span>${sm.name}</span>
+      <span class="timing">${n.timing||''}</span>
+    </div>
+    <div class="msg-text">${paragraphs(n.text)}</div>
+    ${n.note?`<div class="note">${n.note}</div>`:''}
+  </div>`;
+}
+
+/* ================= SIMULATOR STATE ================= */
+
+let transcript = [];
+let currentId = null;
+
+function renderTranscript(){
+  document.getElementById('transcript').innerHTML = transcript.map(item=>{
+    if(item.type==='bot') return bubbleHTML(item.nodeId);
+    if(item.type==='choice') return `<div class="choice-chip">${item.label}</div>`;
+    if(item.type==='jump') return `<div class="jump-chip">💭 el lead dice: "${item.label}"</div>`;
+    return '';
+  }).join('');
+  window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'});
+}
+
+function renderOptions(){
+  const node = NODES[currentId];
+  const box = document.getElementById('options');
+  if(!node.options || node.options.length===0){
+    box.innerHTML = `<div class="end-box">— fin de este camino — usa "Volver al inicio" o el menú de arriba para explorar otra rama —</div>`;
+    return;
+  }
+  box.innerHTML = node.options.map((o,i)=>
+    `<button class="opt-btn" data-next="${o.next}" data-label="${o.label.replace(/"/g,'&quot;')}"><span class="arrow">→</span>${o.label}</button>`
+  ).join('');
+  box.querySelectorAll('.opt-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      transcript.push({type:'choice', label: btn.dataset.label});
+      const next = btn.dataset.next;
+      transcript.push({type:'bot', nodeId: next});
+      currentId = next;
+      renderTranscript();
+      renderOptions();
+    });
+  });
+}
+
+function startSim(entryId){
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('simulator').style.display = 'block';
+  transcript = [{type:'bot', nodeId: entryId}];
+  currentId = entryId;
+  renderTranscript();
+  renderOptions();
+}
+
+document.querySelectorAll('[data-entry]').forEach(el=>{
+  el.addEventListener('click', ()=> startSim(el.dataset.entry));
+});
+
+document.getElementById('btn-home').addEventListener('click', ()=>{
+  document.getElementById('simulator').style.display = 'none';
+  document.getElementById('home').style.display = 'block';
+});
+
+document.getElementById('btn-restart').addEventListener('click', ()=>{
+  if(transcript.length) startSim(transcript[0].nodeId);
+});
+
+document.getElementById('jump-select').addEventListener('change', function(){
+  if(!this.value) return;
+  const target = this.value;
+  transcript.push({type:'jump', label:this.options[this.selectedIndex].text});
+  transcript.push({type:'bot', nodeId: target});
+  currentId = target;
+  renderTranscript();
+  renderOptions();
+  this.value = '';
+});
+
+/* ================= TABS ================= */
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ================= RENDER REFERENCE TABS ================= */
+
+document.getElementById('silencios-list').innerHTML = SILENCIOS.map(s=>`
+  <div class="silence-card">
+    <h3>${s.ttl}</h3>
+    <div class="ctx">${s.ctx}</div>
+    ${s.msgs.map(m=>`<div class="sub-msg"><div class="lbl">${m.lbl}</div><p>${m.txt.replace(/\n/g,'<br>')}</p></div>`).join('')}
+  </div>
+`).join('');
+
+document.getElementById('produccion-list').innerHTML = PRODUCCION.map(p=>`
+  <div class="prod-card">
+    <h3>${p.ttl}</h3>
+    <div class="ctx">Duración: ${p.dur} · Envío: ${p.envio} · Tono: ${p.tono}</div>
+    <div class="msg-text">${paragraphs(p.text)}</div>
+    <div class="spec-grid">
+      ${Object.entries(p.specs).map(([k,v])=>`<div><b>${k}</b>${v}</div>`).join('')}
+    </div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>
